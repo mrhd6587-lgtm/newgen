@@ -145,4 +145,38 @@ class GroupRepository:
     
     def create_or_update_group(self, group_data: Dict[str, Any]) -> Group:
         """إنشاء أو تحديث مجموعة"""
-        with self.db_manager
+        with self.db_manager.get_session() as session:
+            group = session.query(Group).filter(Group.id == group_data['id']).first()
+            
+            if group:
+                # تحديث المجموعة الموجودة
+                for key, value in group_data.items():
+                    if hasattr(group, key):
+                        setattr(group, key, value)
+            else:
+                # إنشاء مجموعة جديدة
+                group = Group(**group_data)
+                session.add(group)
+            
+            session.commit()
+            session.refresh(group)
+            return group
+    
+    def get_group_settings(self, group_id: int) -> Dict[str, Any]:
+        """الحصول على إعدادات المجموعة"""
+        group = self.get_group_by_id(group_id)
+        if group:
+            return {
+                'filter_settings': group.filter_settings or settings.DEFAULT_FILTER_SETTINGS,
+                'features_enabled': group.features_enabled or settings.FEATURES,
+                'language': group.language,
+                'timezone': group.timezone,
+                'welcome_message': group.welcome_message,
+                'rules': group.rules
+            }
+        return {}
+    
+    def update_group_settings(self, group_id: int, settings_data: Dict[str, Any]):
+        """تحديث إعدادات المجموعة"""
+        with self.db_manager.get_session() as session:
+            group =
